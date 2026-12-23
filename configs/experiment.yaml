@@ -1,0 +1,95 @@
+project_slug: "wakesleep"
+schema_version: "iotj_v1.6"
+seed: 2026
+
+teacher:
+  port: 8025
+  served_name: "cloud-teacher-31b"
+  candidates:
+    - "google/gemma-4-31B-it"
+  max_refine_turns: 5
+  temperature: 0.2
+  max_tokens: 768
+  max_concurrency: 8
+
+backbones:
+  qwen3_8b:
+    - "Qwen/Qwen3-8B"
+  qwen3_4b:
+    - "Qwen/Qwen3-4B"
+
+arch:
+  max_nodes: 12
+  d_g: 256
+  num_heads: 4
+  num_gnn_layers: 2
+  phys_start_ratio: 0.33
+  phys_end_ratio: 0.72
+  fast_start_ratio: 0.75
+  phys_lora_rank: 16
+  phys_lora_alpha: 32.0
+  fast_lora_rank: 12
+  fast_lora_alpha: 24.0
+  nullspace_rank: 96
+  kl_weight: 0.10
+  kl_temp: 1.2
+  anchor_mu: 0.15
+  lr_slow_lora: 2.5e-4
+  lr_fast_lora: 3.5e-4
+  lr_gnn: 1.0e-3
+  min_sleep_steps: 28
+  chunk_size: 256
+  use_physics_sensitivity: true
+  use_safe_projection: true
+  mask_text_hop_roles: false
+  subtle_reversal_prompt: false
+  wan_rtt_ms: 120.0
+
+domains:
+  - "telecom_oran"
+  - "edge_mec_k8s"
+  - "industrial_microgrid"
+
+modes:
+  smoke:
+    num_waves: 2
+    wake_per_domain: 3
+    eval_per_domain: 6
+    rewire_eval_per_domain: 4
+    oranbench_size: 16
+    rca_audit_size: 18
+    mmlu_size: 16
+    ifeval_size: 16
+    sleep_epochs: 6
+    sleep_budget_chains: 18
+    batch_size: 12
+    max_input_tokens: 1536
+    max_new_tokens: 224
+  pilot:
+    num_waves: 6
+    wake_per_domain: 5
+    eval_per_domain: 9
+    rewire_eval_per_domain: 12
+    oranbench_size: 60
+    rca_audit_size: 48
+    mmlu_size: 60
+    ifeval_size: 50
+    sleep_epochs: 5
+    sleep_budget_chains: 36
+    batch_size: 12
+    max_input_tokens: 1792
+    max_new_tokens: 224
+  full:
+    num_waves: 20
+    wake_per_domain: 6
+    eval_per_domain: 9
+    rewire_eval_per_domain: 40
+    oranbench_size: 160
+    rca_audit_size: 120
+    mmlu_size: 160
+    ifeval_size: 120
+    sleep_epochs: 4
+    sleep_budget_chains: 48
+    batch_size: 16
+    max_input_tokens: 2048
+    max_new_tokens: 224

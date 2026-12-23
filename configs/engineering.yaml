@@ -1,0 +1,39 @@
+version: iotj_v1.7
+seeds: [2026, 2027, 2028]
+waves: 20
+steps_per_wave: 12
+step_s: 10
+stable_steps: 3
+sources: [synthetic, alibaba]
+cpu: [hold, local_rule_guardrail, multi_rule, reactive, remote_rule]
+gpu: [ours_8b, ours_4b, cloud31b_action_distill, frozen_base, cloud31b_direct]
+links:
+  normal: {rtt_ms: 40, kbps: 10000}
+  high_rtt: {rtt_ms: 900, kbps: 10000}
+  limited: {rtt_ms: 40, kbps: 8}
+  random: {rtt_ms: 40, kbps: 10000, drop: 0.30}
+  prolonged: {rtt_ms: 40, kbps: 10000, offline: [9, 20]}
+  recovery: {rtt_ms: 40, kbps: 10000, offline: [9, 16]}
+sync_window_s: 15
+direct_deadline_s: 2
+teacher_cases: 6
+k8s:
+  image: python:3.12-slim
+  replicas_max: 5
+  request_ms: 25
+  target_ms: 120
+  request_timeout_s: 2
+  methods: [hold, reactive, ours_8b, cloud31b_action_distill, cloud31b_direct]
+  links: [normal, recovery]
+
+# Experiment B only. Keep the original phase IDs and outage boundaries.
+pilot:
+  seeds: [2026]
+  wave_ids: [1, 8, 9, 13, 17, 20]
+  steps_per_wave: 6
+  teacher_cases: 3
+  gpu_sources: [alibaba]
+  gpu_links: [normal, recovery]
+  k8s:
+    methods: [ours_8b, reactive, cloud31b_direct]
+    links: [recovery]

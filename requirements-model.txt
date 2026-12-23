@@ -1,0 +1,10 @@
+-r requirements.txt
+# Choose a PyTorch build compatible with the target accelerator.
+torch>=2.6,<3
+transformers>=5.5.3,<6
+accelerate>=1,<2
+tokenizers>=0.22
+datasets>=3,<6
+huggingface-hub>=1
+nvidia-ml-py>=12
+# Optional teacher server, installed separately on the GPU host. See docs/reproduction.md.

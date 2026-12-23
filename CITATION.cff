@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite the version of the software used in your experiments."
+type: software
+title: "WakeSleep-IoT: Wake–Sleep Adaptation for Edge IoT Reconfiguration Under Changing Network Topologies"
+authors:
+  - name: "Wanwan-lll"
+    website: "https://github.com/Wanwan-lll"
+repository-code: "https://github.com/Wanwan-lll/WakeSleep-IoT"
+url: "https://github.com/Wanwan-lll/WakeSleep-IoT/tree/v1.7.0"
+version: "1.7.0"
+date-released: "2026-12-23"
+keywords:
+  - edge computing
+  - Internet of Things
+  - continual learning
+  - network reconfiguration
