@@ -29,7 +29,7 @@ from core.nullspace_consolidator import (
 )
 from core.sleep_trainer import DOMAINS, evaluate_scenarios_batch
 from iot_domains.base import IOT_EXPERT_SYSTEM_PROMPT, IoTScenario
-from iot_domains.benchmark_loader import build_domain_registry
+from iot_domains.benchmark_loader import DEFAULT_DISJOINT_ANCHOR_PROMPTS, build_domain_registry
 
 
 class StackedContinualLoRALinear(nn.Module):
@@ -196,7 +196,7 @@ def run_peft_or_edit_baseline(
                 setattr(parent, attr, smod)
                 stacked_mods.append(smod)
     elif base_method == "alphaedit":
-        anchor_texts = [str(x["question"]) for x in benchmarks["mmlu_pro"][:16]]
+        anchor_texts = list(benchmarks.get("nullspace_anchors") or DEFAULT_DISJOINT_ANCHOR_PROMPTS)[:16]
         edit_layers = list(range(max(0, mid_idx - 4), min(n_layers, mid_idx + 4)))
         null_projs = compute_nullspace_projectors(
             wrapper.model, wrapper.tokenizer, anchor_texts, edit_layers, rank=96, device=wrapper.device

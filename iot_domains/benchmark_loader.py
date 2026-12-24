@@ -179,7 +179,33 @@ def _prepare_oranbench(n_samples: int, seed: int, allow_smoke_synth: bool) -> tu
     return [{"id": f"oran_s_{i}", "question": fb[i % 2][0], "choices": fb[i % 2][1], "answer_idx": fb[i % 2][2]} for i in range(n_samples)], "ORANBench-OfflineSmoke"
 
 
-def _prepare_mmlu_pro(n_samples: int, seed: int, allow_smoke_synth: bool) -> tuple[list[dict[str, Any]], str]:
+DEFAULT_DISJOINT_ANCHOR_PROMPTS: list[str] = [
+    "Explain the physical difference between series and parallel RLC resonance circuits.",
+    "Derive the closed-form solution for a first-order linear ordinary differential equation with constant coefficients.",
+    "Compare TCP congestion control algorithms Reno and CUBIC under high bandwidth-delay product links.",
+    "State Bayes' theorem and illustrate how prior distributions affect posterior inference on small samples.",
+    "Summarize the trade-off between bias and variance in regularized linear regression models.",
+    "Describe how Shannon's channel capacity scales with bandwidth and signal-to-noise ratio in an AWGN channel.",
+    "Explain why eigenvalue decomposition applies to symmetric real matrices and guarantees orthogonal eigenvectors.",
+    "Contrast synchronous and asynchronous consensus protocols in fault-tolerant distributed systems.",
+    "Outline the thermodynamic efficiency limit of an ideal Carnot heat engine operating between two reservoirs.",
+    "Explain the role of virtual memory page tables and translation lookaside buffers in modern operating systems.",
+    "Describe how Huffman coding achieves optimal prefix-free lossless compression for known symbol probabilities.",
+    "Compare breadth-first search and Dijkstra's algorithm for shortest paths on weighted directed graphs.",
+    "Explain how negative feedback stabilizes gain and expands bandwidth in operational amplifier circuits.",
+    "Summarize the central limit theorem and the conditions under which sample means converge to a normal distribution.",
+    "Describe how orthogonal frequency-division multiplexing mitigates multipath fading using a cyclic prefix.",
+    "Explain the difference between convex and non-convex optimization with respect to local and global minima.",
+    "Outline the main causes of deadlock in concurrent programming and standard prevention strategies.",
+    "Describe how lithium-ion battery state-of-charge estimation combines coulomb counting with Kalman filtering.",
+    "Explain the Nyquist-Shannon sampling theorem and how aliasing arises when sampling below twice the bandwidth.",
+    "Compare strong and weak duality in linear programming and state complementary slackness conditions.",
+]
+
+
+def _prepare_mmlu_pro(
+    n_samples: int, seed: int, allow_smoke_synth: bool, n_anchors: int = 20
+) -> tuple[list[dict[str, Any]], list[str], str]:
     try:
         ds_obj = _load_dataset_retry("TIGER-Lab/MMLU-Pro")
         ds = _pick_split(ds_obj, ("test", "validation", "train"))
@@ -187,14 +213,27 @@ def _prepare_mmlu_pro(n_samples: int, seed: int, allow_smoke_synth: bool) -> tup
         rng = random.Random(seed + 303)
         rng.shuffle(rows)
         out: list[dict[str, Any]] = []
-        for row in rows[:n_samples]:
+        eval_questions: set[str] = set()
+        for row in rows:
             q = str(row.get("question", "")).strip()
             choices = row.get("options") or []
             ans_idx = int(row.get("answer_index", 0))
             if q and len(choices) >= 2 and 0 <= ans_idx < len(choices):
                 out.append({"id": f"mmlu_{len(out):04d}", "question": q, "choices": [str(c) for c in choices], "answer_idx": ans_idx})
+                eval_questions.add(q)
+                if len(out) >= n_samples:
+                    break
+        anchors: list[str] = []
+        for row in rows[len(out) :]:
+            q = str(row.get("question", "")).strip()
+            if q and q not in eval_questions:
+                anchors.append(q)
+                if len(anchors) >= n_anchors:
+                    break
+        if len(anchors) < n_anchors:
+            anchors.extend(DEFAULT_DISJOINT_ANCHOR_PROMPTS[: n_anchors - len(anchors)])
         if len(out) >= min(12, n_samples):
-            return out, "TIGER-Lab/MMLU-Pro"
+            return out, anchors, "TIGER-Lab/MMLU-Pro"
         raise RuntimeError(f"Insufficient MMLU-Pro rows: {len(out)}")
     except Exception as exc:
         if not allow_smoke_synth:
@@ -204,7 +243,11 @@ def _prepare_mmlu_pro(n_samples: int, seed: int, allow_smoke_synth: bool) -> tup
         ("In an M/M/1 queue with mu=100 and lambda=60, what is mean sojourn time 1/(mu-lambda)?", ["10 ms", "25 ms", "40 ms", "60 ms"], 1),
         ("In a radial feeder with voltage V0=1.0 pu, which quantity most directly affects voltage magnitude?", ["Reactive power Q and X/R coupling", "Clock frequency", "Packet TTL", "ASCII encoding"], 0),
     ]
-    return [{"id": f"mmlu_s_{i}", "question": fb[i % 2][0], "choices": fb[i % 2][1], "answer_idx": fb[i % 2][2]} for i in range(n_samples)], "MMLU-Pro-OfflineSmoke"
+    return (
+        [{"id": f"mmlu_s_{i}", "question": fb[i % 2][0], "choices": fb[i % 2][1], "answer_idx": fb[i % 2][2]} for i in range(n_samples)],
+        list(DEFAULT_DISJOINT_ANCHOR_PROMPTS[:n_anchors]),
+        "MMLU-Pro-OfflineSmoke",
+    )
 
 
 def _prepare_ifeval(n_samples: int, seed: int, allow_smoke_synth: bool) -> tuple[list[dict[str, Any]], str]:
@@ -461,12 +504,13 @@ def prepare_all_benchmarks(
 
     oran_items, oran_src = _prepare_oranbench(int(mode_cfg["oranbench_size"]), seed, allow_offline_smoke_synth)
     rca_items = _build_iot_rca_audit(int(mode_cfg["rca_audit_size"]), seed)
-    mmlu_items, mmlu_src = _prepare_mmlu_pro(int(mode_cfg["mmlu_size"]), seed, allow_offline_smoke_synth)
+    mmlu_items, anchor_prompts, mmlu_src = _prepare_mmlu_pro(int(mode_cfg["mmlu_size"]), seed, allow_offline_smoke_synth)
     ifeval_items, ifeval_src = _prepare_ifeval(int(mode_cfg["ifeval_size"]), seed, allow_offline_smoke_synth)
 
     _save_json(out_dir / "oranbench.json", oran_items)
     _save_json(out_dir / "iot_rca_audit.json", rca_items)
     _save_json(out_dir / "mmlu_pro.json", mmlu_items)
+    _save_json(out_dir / "nullspace_anchors.json", anchor_prompts)
     _save_json(out_dir / "ifeval.json", ifeval_items)
 
     manifest = {
@@ -517,5 +561,10 @@ def load_benchmarks(cfg: dict[str, Any], mode: str = "full", allow_offline_smoke
         "oranbench": _load_json(out_dir / "oranbench.json"),
         "iot_rca_audit": _load_json(out_dir / "iot_rca_audit.json"),
         "mmlu_pro": _load_json(out_dir / "mmlu_pro.json"),
+        "nullspace_anchors": (
+            _load_json(out_dir / "nullspace_anchors.json")
+            if (out_dir / "nullspace_anchors.json").exists()
+            else list(DEFAULT_DISJOINT_ANCHOR_PROMPTS)
+        ),
         "ifeval": _load_json(out_dir / "ifeval.json"),
     }

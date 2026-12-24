@@ -31,7 +31,7 @@ from core.nullspace_consolidator import (
     reset_fast_policy_loras,
 )
 from iot_domains.base import IOT_EXPERT_SYSTEM_PROMPT, BaseIoTDomainEnv, IoTScenario, extract_json_action
-from iot_domains.benchmark_loader import build_domain_registry
+from iot_domains.benchmark_loader import DEFAULT_DISJOINT_ANCHOR_PROMPTS, build_domain_registry
 
 DOMAINS = ("telecom_oran", "edge_mec_k8s", "industrial_microgrid")
 
@@ -393,10 +393,8 @@ def run_unified_wake_sleep(
     fast_start = max(phys_end + 1, min(n_layers - 2, int(round(n_layers * float(arch_cfg["fast_start_ratio"])))))
     drift_layers = [phys_start + 2, phys_end, n_layers - 2]
 
-    # Precompute nullspace retention projectors from general anchor prompts
-    anchor_texts = [str(x["question"]) for x in benchmarks["mmlu_pro"][:24]] + [
-        str(x["prompt"]) for x in benchmarks["ifeval"][:12]
-    ]
+    # Precompute nullspace retention projectors from 20 strictly disjoint general anchor prompts
+    anchor_texts = list(benchmarks.get("nullspace_anchors") or DEFAULT_DISJOINT_ANCHOR_PROMPTS)
     null_projectors = compute_nullspace_projectors(
         wrapper.model,
         wrapper.tokenizer,

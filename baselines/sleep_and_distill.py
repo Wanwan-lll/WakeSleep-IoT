@@ -35,7 +35,7 @@ from core.nullspace_consolidator import (
 )
 from core.sleep_trainer import DOMAINS, evaluate_scenarios_batch
 from iot_domains.base import IOT_EXPERT_SYSTEM_PROMPT, IoTScenario, extract_json_action
-from iot_domains.benchmark_loader import build_domain_registry
+from iot_domains.benchmark_loader import DEFAULT_DISJOINT_ANCHOR_PROMPTS, build_domain_registry
 
 
 def _run_coconut_wake_eval(
@@ -203,7 +203,7 @@ def run_sleep_or_distill_baseline(
 
     null_projs: dict[tuple[int, str], torch.Tensor] = {}
     if use_31b_teacher:
-        anchor_texts = [str(x["question"]) for x in benchmarks["mmlu_pro"][:20]]
+        anchor_texts = list(benchmarks.get("nullspace_anchors") or DEFAULT_DISJOINT_ANCHOR_PROMPTS)[:20]
         null_projs = compute_nullspace_projectors(
             wrapper.model, wrapper.tokenizer, anchor_texts, list(range(start_l, n_layers)), rank=96, device=wrapper.device
         )
