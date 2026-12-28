@@ -1,0 +1,26 @@
+# Stage only the files reviewed for the benchmark release.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/CITATION.cff
+!/docs/
+!/docs/benchmark.md
+!/docs/zh.md
+!/tests/
+!/tests/test_benchmarks.py
+!/wakesleep/
+!/wakesleep/__init__.py
+!/wakesleep/__main__.py
+!/wakesleep/cases.py
+!/wakesleep/evaluation.py
+!/wakesleep/interfaces.py
+!/wakesleep/mec.py
+!/wakesleep/replay.py
+!/wakesleep/trace.py
+!/wakesleep/domains/
+!/wakesleep/domains/__init__.py
+!/wakesleep/domains/base.py
+!/wakesleep/domains/telecom_oran.py
+!/wakesleep/domains/edge_mec_k8s.py
+!/wakesleep/domains/industrial_microgrid.py

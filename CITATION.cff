@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Cite this release when using the WakeSleep-IoT benchmark and CPU evaluation tools."
+type: software
+title: "WakeSleep-IoT benchmark and CPU evaluation tools"
+authors:
+  - name: "Wanwan-lll"
+    website: "https://github.com/Wanwan-lll"
+repository-code: "https://github.com/Wanwan-lll/WakeSleep-IoT"
+url: "https://github.com/Wanwan-lll/WakeSleep-IoT/tree/benchmark-v1.0.0"
+version: "1.0.0"
+date-released: "2026-12-28"
